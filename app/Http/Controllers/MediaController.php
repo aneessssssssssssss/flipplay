@@ -11,7 +11,7 @@ class MediaController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Media::query();
+       $query = Media::with('users');
 
         if ($request->filled('title')) {
             $query->where('title', 'like', '%' . $request->title . '%');
