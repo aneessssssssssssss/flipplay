@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - FlipPlay</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="auth-shell"><div class="auth-layout"><aside class="auth-promo"><a href="index.html" class="brand"><span class="brand-mark"></span>FlipPlay</a><div><p class="eyebrow">Welcome back</p><h1>Continue your next great story.</h1><p>Masuk dan simpan pengalaman media favoritmu di satu tempat.</p></div><small class="muted">Modern media streaming platform</small></aside><div class="card auth-card">
+            <h1>Selamat datang kembali</h1><p class="subtext">Masuk ke akun FlipPlay kamu untuk melanjutkan.</p>
+            <p id="general-error" class="msg"></p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                    <span class="error-text" id="error-email"></span>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label><div class="password-wrap"><input type="password" id="password" name="password" required><button type="button" class="password-toggle" data-target="password">Lihat</button></div>
+                    <span class="error-text" id="error-password"></span>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Masuk ke FlipPlay</button>
+            </form>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Belum punya akun? <a href="register.html">Daftar di sini</a>
+            </p>
+        </div></div></main>
+
+    <script src="js/config.js"></script>
+    <script>
+        const form = document.getElementById('login-form');
+        const generalError = document.getElementById('general-error');
+        document.querySelectorAll('.password-toggle').forEach(button => button.addEventListener('click', () => { const input = document.getElementById(button.dataset.target); input.type = input.type === 'password' ? 'text' : 'password'; button.textContent = input.type === 'password' ? 'Lihat' : 'Sembunyikan'; }));
+
+        function clearErrors() {
+            generalError.textContent = '';
+            form.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearErrors();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Memproses...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: form.email.value,
+                        password: form.password.value,
+                    }),
+                });
+
+                const result = await response.json();
+
+                if (response.status === 422 && result.errors) {
+                    Object.entries(result.errors).forEach(([field, messages]) => {
+                        const errEl = document.getElementById(`error-${field}`);
+                        if (errEl) errEl.textContent = messages[0];
+                    });
+                    return;
+                }
+
+                if (!response.ok) {
+                    generalError.textContent = result.message || 'Email atau password salah.';
+                    return;
+                }
+
+                localStorage.setItem('token', result.token);
+                localStorage.setItem('userRole', result.user.role);
+                localStorage.setItem('userName', result.user.name || 'Profil');
+                window.location.href = 'index.html';
+            } catch (error) {
+                generalError.textContent = 'Gagal terhubung ke server: ' + error.message;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
+            }
+        });
+    </script>
+</body>
+</html>

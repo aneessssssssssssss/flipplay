@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - FlipPlay</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="auth-shell"><div class="auth-layout"><aside class="auth-promo"><a href="index.html" class="brand"><span class="brand-mark"></span>FlipPlay</a><div><p class="eyebrow">Join the community</p><h1>Make space for stories worth sharing.</h1><p>Buat akun dan temukan media menarik dari creator pilihan.</p></div><small class="muted">Discover. Create. FlipPlay.</small></aside><div class="card auth-card">
+            <h1>Buat akun baru</h1><p class="subtext">Bergabung dengan komunitas FlipPlay hari ini.</p>
+            <p id="general-error" class="msg"></p>
+            <form id="register-form">
+                <div class="form-group">
+                    <label for="name">Nama</label>
+                    <input type="text" id="name" name="name" required>
+                    <span class="error-text" id="error-name"></span>
+                </div>
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                    <span class="error-text" id="error-email"></span>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label><div class="password-wrap"><input type="password" id="password" name="password" required><button type="button" class="password-toggle" data-target="password">Lihat</button></div>
+                    <span class="error-text" id="error-password"></span>
+                </div>
+                <div class="form-group">
+                    <label for="password_confirmation">Konfirmasi Password</label><div class="password-wrap"><input type="password" id="password_confirmation" name="password_confirmation" required><button type="button" class="password-toggle" data-target="password_confirmation">Lihat</button></div>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Buat akun</button>
+            </form>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Sudah punya akun? <a href="login.html">Login di sini</a>
+            </p>
+        </div></div></main>
+
+    <script src="js/config.js"></script>
+    <script>
+        const form = document.getElementById('register-form');
+        const generalError = document.getElementById('general-error');
+        document.querySelectorAll('.password-toggle').forEach(button => button.addEventListener('click', () => { const input = document.getElementById(button.dataset.target); input.type = input.type === 'password' ? 'text' : 'password'; button.textContent = input.type === 'password' ? 'Lihat' : 'Sembunyikan'; }));
+
+        function clearErrors() {
+            generalError.textContent = '';
+            form.querySelectorAll('[id^="error-"]').forEach(el => el.textContent = '');
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            clearErrors();
+
+            const submitBtn = form.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Mendaftar...';
+
+            const payload = {
+                name: form.name.value,
+                email: form.email.value,
+                password: form.password.value,
+                password_confirmation: form.password_confirmation.value,
+            };
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+
+                const result = await response.json();
+
+                if (response.status === 422 && result.errors) {
+                    Object.entries(result.errors).forEach(([field, messages]) => {
+                        const errEl = document.getElementById(`error-${field}`);
+                        if (errEl) errEl.textContent = messages[0];
+                    });
+                    return;
+                }
+
+                if (!response.ok) {
+                    generalError.textContent = result.message || 'Registrasi gagal.';
+                    return;
+                }
+
+                alert('Registrasi berhasil! Silakan login.');
+                window.location.href = 'login.html';
+            } catch (error) {
+                generalError.textContent = 'Gagal terhubung ke server: ' + error.message;
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Daftar';
+            }
+        });
+    </script>
+</body>
+</html>

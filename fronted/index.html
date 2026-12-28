@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlipPlay - Koleksi Media</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <a href="index.html" class="brand"><span class="brand-mark"></span>FlipPlay</a>
+        <button class="menu-toggle" id="menu-toggle" aria-label="Buka menu">☰</button>
+        <div class="nav-links" id="nav-links">
+            <a href="index.html" class="active">Home</a><a href="#explore">Explore</a><a href="#categories">Categories</a>
+            <a href="creator.html" id="creator-studio-menu" class="hidden">Creator Studio</a>
+            <a href="login.html" id="nav-login">Login</a><a href="register.html" id="nav-register" class="btn-nav-primary">Register</a>
+            <span id="nav-profile" class="nav-profile hidden"><span class="avatar"></span><span class="profile-name"></span></span><button id="nav-logout" class="hidden">Logout</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="hero"><div><p class="eyebrow">Your world of stories</p><h1>Discover Your Next <span>Favorite Media</span></h1><p>Temukan anime, drama, manga, dan novel pilihan dari para creator di FlipPlay.</p><a class="btn btn-primary" href="#explore">Explore Now <span>→</span></a></div><div class="hero-art"><div class="orb"></div></div></section>
+        <section id="explore">
+            <div class="toolbar"><div class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Cari judul media..."></div><button id="refresh-btn" class="btn btn-refresh">↻ Refresh</button></div>
+            <div class="section-heading"><div><p class="eyebrow">Browse collection</p><h2>Explore the collection</h2></div><p id="result-count"></p></div>
+            <div class="chips" id="categories"><button class="chip active" data-category="">All media</button><button class="chip" data-category="Anime">Anime</button><button class="chip" data-category="Drama">Drama</button><button class="chip" data-category="Manga">Manga</button><button class="chip" data-category="Novel">Novel</button></div>
+            <p id="status-message" class="status-msg"></p>
+            <div class="section-heading"><div><p class="eyebrow">Editor picks</p><h2>Featured Media</h2></div></div><div id="featured-list" class="grid"></div>
+            <div class="section-heading"><div><p class="eyebrow">Fresh from creators</p><h2>Latest Uploads</h2></div></div><div id="media-list" class="grid"></div>
+        </section>
+    </main>
+    <footer class="footer"><strong>FlipPlay</strong> — ruang untuk menemukan cerita baru.<br><small>© 2026 FlipPlay. Built for creators and curious minds.</small></footer>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        let activeCategory = '';
+        let searchTimer;
+        async function loadMedia() {
+            const listEl = document.getElementById('media-list');
+            const featuredEl = document.getElementById('featured-list');
+            const statusEl = document.getElementById('status-message');
+            statusEl.textContent = 'Memuat koleksi...';
+            listEl.innerHTML = '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>';
+            featuredEl.replaceChildren();
+
+            try {
+                const params = new URLSearchParams();
+                const query = document.getElementById('search-input').value.trim();
+                if (query) params.set('title', query);
+                if (activeCategory) params.set('category', activeCategory);
+                const result = await apiFetch(`/media${params.toString() ? `?${params}` : ''}`);
+                statusEl.textContent = '';
+
+                if (!result.data || result.data.length === 0) {
+                    featuredEl.replaceChildren();
+                    listEl.innerHTML = '<div class="empty-state"><strong>Belum menemukan media</strong>Coba kata kunci atau kategori lain.</div>';
+                    return;
+                }
+                document.getElementById('result-count').textContent = `${result.data.length} media ditemukan`;
+
+                const featuredFragment = document.createDocumentFragment();
+                result.data.slice(0, 3).forEach(item => featuredFragment.appendChild(buildMediaCard(item)));
+                featuredEl.appendChild(featuredFragment);
+                const fragment = document.createDocumentFragment();
+                result.data.forEach(item => {
+                    fragment.appendChild(buildMediaCard(item));
+                });
+                listEl.appendChild(fragment);
+            } catch (error) {
+                statusEl.textContent = `Gagal memuat data: ${error.message}`;
+            }
+        }
+
+        document.getElementById('refresh-btn').addEventListener('click', loadMedia);
+        document.getElementById('search-input').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadMedia, 350); });
+        document.querySelectorAll('.chip').forEach(chip => chip.addEventListener('click', () => { document.querySelectorAll('.chip').forEach(c => c.classList.remove('active')); chip.classList.add('active'); activeCategory = chip.dataset.category; loadMedia(); }));
+
+        renderNavigation();
+        loadMedia();
+    </script>
+</body>
+</html>
